@@ -41,3 +41,48 @@ var apiclient = (function () {
     };
 
 })();
+const ApiClient = (function () {
+    const apiUrl = "http://localhost:8080/blueprints";
+
+    const getBlueprintsByAuthor = (author) => {
+        return $.get(`${apiUrl}/${author}`);
+    };
+
+    const putBlueprint = (author, blueprint) => {
+        return $.ajax({
+            url: `${apiUrl}/${author}/${blueprint.name}`,
+            type: 'PUT',
+            data: JSON.stringify(blueprint),
+            contentType: "application/json"
+        });
+    };
+
+    const postBlueprint = (author, blueprint) => {
+        return $.ajax({
+            url: `${apiUrl}/${author}`,
+            type: 'POST',
+            data: JSON.stringify(blueprint),
+            contentType: "application/json"
+        });
+    };
+
+    const deleteBlueprint = (author, name) => {
+        return $.ajax({
+            url: `${apiUrl}/${author}/${name}`,
+            type: 'DELETE'
+        });
+    };
+
+    const getAllBlueprints = () => {
+        return $.get(apiUrl);
+    };
+
+    return {
+        getBlueprintsByAuthor,
+        putBlueprint,
+        postBlueprint,
+        deleteBlueprint,
+        getAllBlueprints
+    };
+})();
+

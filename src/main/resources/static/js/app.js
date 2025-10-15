@@ -201,3 +201,75 @@ $(function () {
         app.drawBlueprint(author, bpname);
     });
 });
+
+
+let currentBlueprint = null;
+
+canvas.addEventListener("pointerdown", function (event) {
+    if (!currentBlueprint) return; // no hay plano abierto
+    const rect = canvas.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+
+    currentBlueprint.points.push({ x, y });
+    drawPoints(currentBlueprint.points);
+});
+
+$("#save-update-btn").off("click").on("click", function () {
+    if (!currentBlueprint) return;
+    ApiClient.putBlueprint(currentBlueprint.author, currentBlueprint)
+        .then(() => ApiClient.getBlueprintsByAuthor(currentBlueprint.author))
+        .then((bps) => {
+            const summary = bps.map(bp => ({
+                name: bp.name,
+                points: (bp.points || []).length
+            }));
+            render(summary);
+            $message.text("Blueprint updated!");
+        })
+        .catch(err => console.error("Error saving:", err));
+});
+
+$("#create-btn").off("click").on("click", function () {
+    const author = _author || prompt("Enter author:");
+    const name = prompt("Enter new blueprint name:");
+    if (!author || !name) return;
+
+    currentBlueprint = { author, name, points: [] };
+    drawPoints([]);
+    $selectedBlueprint.text("Creating: " + name);
+});
+
+$("#delete-btn").off("click").on("click", function () {
+    if (!currentBlueprint) return;
+    ApiClient.deleteBlueprint(currentBlueprint.author, currentBlueprint.name)
+        .then(() => ApiClient.getBlueprintsByAuthor(currentBlueprint.author))
+        .then((bps) => {
+            const summary = bps.map(bp => ({
+                name: bp.name,
+                points: (bp.points || []).length
+            }));
+            render(summary);
+            clearCanvas();
+            $selectedBlueprint.text("Deleted: " + currentBlueprint.name);
+            currentBlueprint = null;
+        })
+        .catch(err => console.error("Error deleting:", err));
+});
+const UI = {
+    updateBlueprintList: (blueprints) => {
+        const rows = blueprints.map(bp => `
+            <tr onclick="App.setCurrentBlueprint(${JSON.stringify(bp)})">
+                <td>${bp.name}</td>
+                <td>${bp.points.length}</td>
+            </tr>`).join("");
+        $("#blueprint-table").html(rows);
+    },
+    updatePoints: (blueprints) => {
+        const total = blueprints.map(bp => bp.points.length).reduce((a, b) => a + b, 0);
+        $("#total-points").text(total);
+    }
+};
+
+
+
